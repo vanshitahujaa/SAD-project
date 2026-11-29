@@ -4,3 +4,8 @@ out
 *.tsbuildinfo
 npm-debug.log*
 .env*
+tests
+playwright-report
+test-results
+Dockerfile
+.dockerignore

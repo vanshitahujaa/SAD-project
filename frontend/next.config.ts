@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const API_HOST = process.env.API_HOST || "localhost";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   async rewrites() {
     return [
       {

@@ -7,6 +7,8 @@ All notable changes to Insidi_OS are documented here.
 - Rebrand the insider-threat version as Insidi_OS with a vector identity, redesigned login, consistent console navigation and API metadata.
 - Add a live showcase with timed attack, detection and sandbox-response feeds, presenter view, pause, stepping and replay.
 - Persist run state, response evidence and per-run alerts; add migration `0002_live_demo`.
+- Add AI assistant data leak and cloud honey credential scenarios with `ai_prompt` and `cloud_api_call` events, detection policy v2 rules and migration `0003_ai_cloud_events`.
+- Speed up Docker builds with dependency cache mounts, a multi-stage standalone frontend image and a shared backend/worker image; show a clear message when sign-in is rate limited.
 
 Earlier release history is inherited from Deception Orchestrator.
 

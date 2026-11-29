@@ -30,6 +30,7 @@ services:
 
   backend:
     build: ./backend
+    image: insidi_os-backend:local
     command: sh -c "alembic -c alembic/alembic.ini upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
@@ -55,7 +56,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -63,7 +64,9 @@ services:
     restart: unless-stopped
 
   worker:
-    build: ./backend
+    # Reuses the image built for the backend service instead of building it twice.
+    image: insidi_os-backend:local
+    pull_policy: never
     command: python -m app.worker
     environment:
       DATABASE_URL: postgresql+asyncpg://decoy:decoy@postgres:5432/deception_db
@@ -81,6 +84,7 @@ services:
 
   frontend:
     build: ./frontend
+    image: insidi_os-frontend:local
     ports:
       - "3000:3000"
     environment:
@@ -89,7 +93,7 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 5
