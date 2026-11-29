@@ -70,6 +70,8 @@ export default function EventsPage() {
           <option value="command">Command</option>
           <option value="file_download">File Download</option>
           <option value="file_upload">File Upload</option>
+          <option value="ai_prompt">AI Prompt</option>
+          <option value="cloud_api_call">Cloud API Call</option>
           <option value="exploit_attempt">Exploit Attempt</option>
           <option value="canary_trip">Canary Trip</option>
         </select>

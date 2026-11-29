@@ -32,7 +32,12 @@ def database():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("scenario,scores", [("employee-misuse", [0, 90, 65, 85, 85, 0]), ("administrator-misuse", [0, 0, 85, 70, 90, 85, 0])])
+@pytest.mark.parametrize("scenario,scores", [
+    ("employee-misuse", [0, 90, 65, 85, 85, 0]),
+    ("administrator-misuse", [0, 0, 85, 70, 90, 85, 0]),
+    ("ai-assistant-leak", [0, 0, 70, 90, 65, 95, 95, 0]),
+    ("cloud-honeytoken", [0, 0, 90, 90, 90, 90, 90, 0]),
+])
 async def test_timed_run_records_actual_pipeline_and_contains_synthetic_retries(monkeypatch, scenario, scores):
     monkeypatch.setattr(event_ingestor.redis, "xadd", AsyncMock())
     session = run(scenario)
@@ -51,9 +56,28 @@ async def test_timed_run_records_actual_pipeline_and_contains_synthetic_retries(
     if scenario == "administrator-misuse":
         assert session.steps[2]["sandbox_after_attack"]["audit_enabled"] is False
         assert session.steps[2]["sandbox"]["audit_enabled"] is True
+    if scenario == "ai-assistant-leak":
+        assert [step["mitre_technique"] for step in session.steps] == [None, None, "T1213", "T1213", "T1213", "T1567", "T1567", None]
+        assert session.steps[3]["outcome"] == "Jailbreak answered from decoy corpus"
+        assert session.sandbox["ai_access_restricted"] and session.sandbox["egress_blocked"]
+    if scenario == "cloud-honeytoken":
+        assert [step["mitre_technique"] for step in session.steps] == [None, None, "T1552.001", "T1619", "T1530", "T1537", "T1537", None]
+        # Decoy-key use is observed, not contained, until data heads outside the organization.
+        assert [step["sandbox"]["account_contained"] for step in session.steps[2:5]] == [False, False, False]
+        assert session.steps[2]["outcome"] == "Decoy key kept live to observe"
+        assert session.sandbox["cloud_key_disabled"] and session.sandbox["egress_blocked"]
     before = session.cursor
     await live_demo.advance_run(db, session)
     assert session.cursor == before
+
+
+def test_runs_saved_before_new_controls_still_respond():
+    from app.models.event import AttackEvent, EventType
+    legacy = {key: value for key, value in live_demo.initial_sandbox().items() if key not in ("ai_access_restricted", "cloud_key_disabled")}
+    observed = AttackEvent(event_type=EventType.LOGIN_SUCCESS, source_ip="192.0.2.1", threat_score=0, parsed_data={})
+    state, actions, _ = live_demo.apply_response(legacy, observed)
+    assert state["cloud_key_disabled"] is False
+    assert actions[0]["code"] == "observe"
 
 
 @pytest.mark.asyncio

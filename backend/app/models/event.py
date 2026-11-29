@@ -23,6 +23,8 @@ class EventType(str, Enum):
     CANARY_TRIP = "canary_trip"
     SHELL_SPAWN = "shell_spawn"
     SESSION_CLOSE = "session_close"
+    AI_PROMPT = "ai_prompt"
+    CLOUD_API_CALL = "cloud_api_call"
 
 
 class AttackEvent(Base):

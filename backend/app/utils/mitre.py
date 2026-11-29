@@ -32,6 +32,17 @@ MITRE_TECHNIQUE_LOOKUP: dict[str, dict[str, str]] = {
     "T1201": {"name": "Exploitation for Credential Access", "tactic": "Credential Access"},
     "T1486": {"name": "Data Encrypted for Impact", "tactic": "Impact"},
     "T1498": {"name": "Network Denial of Service", "tactic": "Impact"},
+    "T1048": {"name": "Exfiltration Over Alternative Protocol", "tactic": "Exfiltration"},
+    "T1098": {"name": "Account Manipulation", "tactic": "Persistence"},
+    "T1213": {"name": "Data from Information Repositories", "tactic": "Collection"},
+    "T1530": {"name": "Data from Cloud Storage", "tactic": "Collection"},
+    "T1537": {"name": "Transfer Data to Cloud Account", "tactic": "Exfiltration"},
+    "T1552.001": {"name": "Unsecured Credentials: Credentials In Files", "tactic": "Credential Access"},
+    "T1562.001": {"name": "Impair Defenses: Disable or Modify Tools", "tactic": "Defense Evasion"},
+    "T1567": {"name": "Exfiltration Over Web Service", "tactic": "Exfiltration"},
+    "T1619": {"name": "Cloud Storage Object Discovery", "tactic": "Discovery"},
+    # MITRE ATLAS covers attacks on AI systems that ATT&CK does not.
+    "AML.T0051": {"name": "LLM Prompt Injection (MITRE ATLAS)", "tactic": "Defense Evasion"},
 }
 
 MITRE_TACTICS = [

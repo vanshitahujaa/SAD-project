@@ -10,14 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_current_user, get_db
 from app.config import settings
 from app.models.demo_run import DemoRun
-from app.services.demo_scenarios import scenario_steps
+from app.services.demo_scenarios import ScenarioId, scenario_steps
 from app.services.live_demo import advance_run, initial_sandbox
 
 router = APIRouter()
 
 
 class StartRequest(BaseModel):
-    scenario: Literal["employee-misuse", "administrator-misuse", "credential-to-exfiltration"] = "employee-misuse"
+    scenario: ScenarioId = "employee-misuse"
     interval_seconds: int = Field(default=4, ge=2, le=10)
     autoplay: bool = True
 

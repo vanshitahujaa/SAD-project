@@ -32,7 +32,7 @@ cd ..
 
 Using the virtual environment's executable directly avoids needing to activate it. If `python --version` reports another version on Windows, use `py -3.12 -m venv .venv` instead.
 
-Tests cover configuration, authentication/security behavior, insider detection, demo scheduling, SSH log parsing and session deduplication, and active TCP connection snapshots. The latest local verification at the connection-tracking update passed 71 backend tests; the count may increase as the project develops.
+Tests cover configuration, authentication/security behavior, insider detection, demo scheduling, SSH log parsing and session deduplication, and active TCP connection snapshots. The latest local verification, at the AI assistant and cloud honey credential update, passed 91 backend tests; the count may increase as the project develops.
 
 ## Frontend checks and production build
 

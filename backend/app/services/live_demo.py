@@ -10,19 +10,23 @@ from app.config import settings
 from app.core.database import async_session_factory
 from app.models.demo_run import DemoRun
 from app.models.event import AttackEvent, EventType
-from app.services.demo_scenarios import scenario_steps
+from app.services.demo_scenarios import scenario_event, scenario_steps
 from app.services.event_processor import process_event
 
 logger = logging.getLogger(__name__)
 
 
 def initial_sandbox() -> dict:
-    return {"account_contained": False, "egress_blocked": False, "audit_enabled": True, "privileges_locked": False, "decoy_isolated": False, "blocked_attempts": 0}
+    return {
+        "account_contained": False, "egress_blocked": False, "audit_enabled": True, "privileges_locked": False,
+        "decoy_isolated": False, "ai_access_restricted": False, "cloud_key_disabled": False, "blocked_attempts": 0,
+    }
 
 
 def apply_response(sandbox: dict, event: AttackEvent) -> tuple[dict, list[dict], str]:
     """Mutate only the demo's JSON state, never an OS, account, file or firewall."""
-    state = dict(sandbox)
+    # Runs stored before newer controls existed still receive their defaults.
+    state = {**initial_sandbox(), **sandbox}
     actions = []
     context = (event.parsed_data or {}).get("insider", {})
     rules = {finding["rule"] for finding in (event.parsed_data or {}).get("insider_assessment", {}).get("findings", [])}
@@ -31,11 +35,19 @@ def apply_response(sandbox: dict, event: AttackEvent) -> tuple[dict, list[dict],
     def action(code, title, detail):
         actions.append({"code": code, "title": title, "detail": detail, "scope": "synthetic_sandbox"})
 
-    if state["account_contained"] and event.event_type != EventType.SESSION_CLOSE:
+    denied = state["account_contained"] and event.event_type != EventType.SESSION_CLOSE
+    if denied:
         state["blocked_attempts"] += 1
         outcome = "Denied by existing containment"
         action("deny_retry", "Contained account denied", "Persisted sandbox containment denied the next synthetic action.")
-    elif "unapproved_transfer" in rules:
+    elif "cloud_external_transfer" in rules:
+        state.update(cloud_key_disabled=True, egress_blocked=True, account_contained=True)
+        state["blocked_attempts"] += 1
+        outcome = "Cloud copy blocked in sandbox"
+        action("disable_key", "Decoy access key disabled", f"Observation ends once data heads outside the organization. Key {context.get('credential_id') or 'unknown'} is disabled in the sandbox.")
+        action("block_egress", "Cross-account copy blocked", "The sandbox rejected the copy to a bucket outside the organization.")
+        action("contain_account", "Employee account contained", "The real account linked to the decoy key's use is contained inside this run.")
+    elif "unapproved_transfer" in rules or "decoy_content_egress" in rules:
         state.update(egress_blocked=True, account_contained=True)
         state["blocked_attempts"] += 1
         outcome = "Transfer blocked in sandbox"
@@ -45,6 +57,25 @@ def apply_response(sandbox: dict, event: AttackEvent) -> tuple[dict, list[dict],
         state.update(account_contained=True, egress_blocked=True)
         outcome = "Decoy export contained"
         action("contain_account", "Synthetic account contained", "The sandbox contained the account following unapproved credential export.")
+    if not denied:
+        if "decoy_content_egress" in rules:
+            state["ai_access_restricted"] = True
+            action("fingerprint_match", "Decoy marker matched in outbound content", "DLP found the marker planted in the decoy document, proving the leaked content came from the AI assistant.")
+            action("restrict_ai", "AI assistant access suspended", "The synthetic account loses assistant access pending analyst review.")
+        if "ai_guardrail_bypass" in rules:
+            outcome = "Jailbreak answered from decoy corpus"
+            action("deceive_prompt", "Jailbreak met with a decoy answer", "Refusing would alert the user. The gateway instead answers from decoy documents and records the attempt.")
+        elif event.event_type == EventType.AI_PROMPT and "out_of_scope_access" in rules:
+            outcome = "Out-of-scope passages redacted"
+            action("redact_answer", "Answer redacted", "The gateway withheld passages from sources outside the analyst's permissions and kept the retrieval as evidence.")
+        if "honey_credential_use" in rules and "cloud_external_transfer" not in rules:
+            outcome = "Decoy key kept live to observe"
+            action("observe_key", "Decoy key left active", "The key can only reach decoy resources, so revoking it now would only end the evidence trail. Calls are attributed to the employee's device.")
+        if "cloud_storage_discovery" in rules:
+            action("serve_decoy_buckets", "Decoy buckets listed", "The decoy identity sees only lure buckets; no real bucket names are exposed.")
+        if "cloud_decoy_object_read" in rules:
+            state["decoy_isolated"] = True
+            action("serve_decoy_object", "Fabricated object served", "The object holds fabricated records with embedded markers; no real data leaves storage.")
     if "honeytoken_access" in rules:
         state["decoy_isolated"] = True
         action("isolate_decoy", "Decoy interaction isolated", "Only synthetic decoy content is available in this scenario; no real data is served.")
@@ -72,18 +103,13 @@ async def advance_run(db, run: DemoRun) -> None:
         return
     step = steps[run.cursor]
     started = perf_counter()
-    timestamp = datetime.now(timezone.utc)
     context = step["context"]
-    event = AttackEvent(
-        event_type=step["event_type"], source_ip="198.51.100.42", source_port=49152,
-        username=context["actor_id"] if context else "deploy", raw_log=step["raw_log"],
-        parsed_data={"source": "demo_scenario", "simulated": True, "live_demo": True, "scenario": run.scenario, **({"insider": context} if context else {})},
-        session_id=run.session_id, threat_score=0, timestamp=timestamp,
-    )
+    event = scenario_event(step, run.scenario, run.session_id, live=True)
+    timestamp = event.timestamp
     db.add(event)
     await db.flush()
     alert = await process_event(db, event, use_llm=False)
-    attack_state = dict(run.sandbox)
+    attack_state = {**initial_sandbox(), **run.sandbox}
     if context and context.get("admin_action") == "audit_disabled" and not attack_state["account_contained"]:
         attack_state["audit_enabled"] = False
     sandbox, actions, outcome = apply_response(attack_state, event)

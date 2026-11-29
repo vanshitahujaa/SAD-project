@@ -35,6 +35,8 @@ test("runs the deterministic demo and opens its investigation", async ({ page })
 for (const scenario of [
   { button: "Run employee data misuse", account: "demo-employee-001", evidence: "Sensitive data was transferred to an unapproved external destination." },
   { button: "Run privileged administrator misuse", account: "demo-admin-001", evidence: "Audit logging was disabled without an approved change." },
+  { button: "Run AI assistant data leak", account: "demo-analyst-002", evidence: "Outbound content matched a marker planted only in decoy content." },
+  { button: "Run cloud honey credentials", account: "demo-engineer-003", evidence: "A designated decoy cloud credential was used to call a cloud API." },
 ]) {
   test(`investigates ${scenario.account} activity`, async ({ page }) => {
     await signIn(page);
@@ -43,7 +45,8 @@ for (const scenario of [
     await page.getByRole("button", { name: scenario.button, exact: true }).click();
     await expect(page).toHaveURL(/\/investigations\//, { timeout: 15_000 });
     await expect(page.getByText(scenario.account, { exact: false }).first()).toBeVisible();
-    await expect(page.getByText(scenario.evidence, { exact: true })).toBeVisible();
+    // Retries repeat a finding, so the same evidence can appear on several events.
+    await expect(page.getByText(scenario.evidence, { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Score 0").first()).toBeVisible();
     await page.getByRole("link", { name: "Events", exact: true }).click();
     await page.getByRole("textbox", { name: "Filter by account ID" }).fill(scenario.account);

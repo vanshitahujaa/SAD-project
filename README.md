@@ -38,9 +38,11 @@ The live showcase generates synthetic actions over time, sends them through the 
 | **Optional AI enrichment** | DeepSeek can enrich analysis when configured; deterministic offline rules remain the default fallback. |
 | **Insider-threat findings** | Identity-aware rules for employee data misuse and privileged administrator abuse, with account filters and explainable evidence. |
 | **Insider demo scenarios** | Valid internal logins, decoy data access, bulk exports, unapproved transfers, audit disabling, and privilege changes. |
+| **AI assistant leak scenario** | Out-of-scope retrieval, a jailbreak answered from decoy documents, and a leak caught by a decoy content marker. |
+| **Cloud honey credential scenario** | A planted AWS key, decoy S3 buckets, observe-then-contain response, and a blocked cross-account copy. |
 | **Live showcase stage** | Timed attack, detection and response feeds; pause, step, replay, presenter view and persisted synthetic containment. |
 
-See the [insider-threat guide](docs/insider-threats.md) for collector metadata, detection thresholds, API examples and operational limits. Choose **Employee data misuse** or **Administrator abuse** in Live Showcase to try the workflows.
+See the [insider-threat guide](docs/insider-threats.md) for collector metadata, detection thresholds, API examples and operational limits. Choose **Employee data misuse**, **Administrator abuse**, **AI assistant data leak** or **Cloud honey credentials** in Live Showcase to try the workflows.
 
 For presentations, use **Live Showcase → Start live demo**. The [live showcase guide](docs/live-showcase.md) includes a suggested walkthrough and explains the boundary between real detection and synthetic containment.
 

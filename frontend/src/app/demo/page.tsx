@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Activity, ArrowRight, Check, ChevronRight, Database, Eye, LockKeyhole, Maximize2, Pause, Play, Radio, ShieldCheck, ShieldAlert, SkipForward, Square, Terminal, Users } from "lucide-react";
+import { Activity, ArrowRight, Bot, Check, ChevronRight, Cloud, Database, Eye, LockKeyhole, Maximize2, Pause, Play, Radio, ShieldCheck, ShieldAlert, SkipForward, Square, Terminal, Users } from "lucide-react";
 import { api, type DemoScenario, type LiveRun, type LiveStep } from "@/lib/api";
 import { brand } from "@/lib/brand";
 
-const scenarios: { id: DemoScenario; title: string; subtitle: string; icon: typeof Users }[] = [
-  { id: "employee-misuse", title: "Employee data misuse", subtitle: "Valid access → decoy discovery → blocked exfiltration", icon: Users },
-  { id: "administrator-misuse", title: "Administrator abuse", subtitle: "Approved change → audit evasion → account containment", icon: LockKeyhole },
-  { id: "credential-to-exfiltration", title: "External attack chain", subtitle: "Credential probing → command activity → canary trip", icon: Terminal },
+const scenarios: { id: DemoScenario; title: string; subtitle: string; icon: typeof Users; actor: string; instant: string }[] = [
+  { id: "employee-misuse", title: "Employee data misuse", subtitle: "Valid access → decoy discovery → blocked exfiltration", icon: Users, actor: "demo-employee-001", instant: "Run employee data misuse" },
+  { id: "administrator-misuse", title: "Administrator abuse", subtitle: "Approved change → audit evasion → account containment", icon: LockKeyhole, actor: "demo-admin-001", instant: "Run privileged administrator misuse" },
+  { id: "ai-assistant-leak", title: "AI assistant data leak", subtitle: "Out-of-scope prompts → jailbreak meets decoy → leak blocked by marker", icon: Bot, actor: "demo-analyst-002", instant: "Run AI assistant data leak" },
+  { id: "cloud-honeytoken", title: "Cloud honey credentials", subtitle: "Planted AWS key → decoy S3 buckets → cross-account copy blocked", icon: Cloud, actor: "demo-engineer-003", instant: "Run cloud honey credentials" },
+  { id: "credential-to-exfiltration", title: "External attack chain", subtitle: "Credential probing → command activity → canary trip", icon: Terminal, actor: "deploy", instant: "Run safe scenario" },
 ];
 const storageKey = "insider-live-showcase";
 const time = (value: string) => new Date(value).toLocaleTimeString([], { hour12: false });
@@ -108,7 +110,7 @@ export default function DemoPage() {
       <div className="flex flex-wrap items-center gap-2">{run && !active && <button className={button} onClick={() => setChoosing(!choosing)}>Change scenario</button>}<span className="rounded-full border border-amber-300/20 bg-amber-300/5 px-3 py-1.5 text-[11px] font-medium text-amber-200">SYNTHETIC LAB</span><button className={button} onClick={() => setPresenter(!presenter)}><Maximize2 size={15} />{presenter ? "Exit presenter view" : "Presenter view"}</button></div>
     </header>
 
-    {(!run || choosing) && <div className="grid gap-3 md:grid-cols-3" aria-label="Scenario selection">
+    {(!run || choosing) && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-label="Scenario selection">
       {scenarios.map((item) => <button key={item.id} aria-pressed={scenario === item.id} disabled={active || busy || restoring} onClick={() => setScenario(item.id)} className={`rounded-xl border p-4 text-left transition disabled:cursor-default ${scenario === item.id ? "border-cyan-400/50 bg-cyan-400/[.07]" : "border-white/10 bg-white/[.025] hover:border-white/25"}`}><div className="flex items-center gap-3"><item.icon size={18} className={scenario === item.id ? "text-cyan-300" : "text-slate-500"} /><span className="text-sm font-semibold text-slate-100">{item.title}</span>{scenario === item.id && <Check size={15} className="ml-auto text-cyan-300" />}</div><p className="mt-3 text-xs leading-relaxed text-slate-400">{item.subtitle}</p></button>)}
     </div>}
 
@@ -131,11 +133,11 @@ export default function DemoPage() {
     </div>
 
     <div className="grid items-center gap-3 rounded-xl border border-white/10 bg-[#0d1420] p-3 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
-      <FlowNode icon={Users} label="Synthetic actor" detail={run?.steps[0]?.actor_id ?? (scenario === "employee-misuse" ? "demo-employee-001" : scenario === "administrator-misuse" ? "demo-admin-001" : "deploy")} color="text-rose-300" />
+      <FlowNode icon={Users} label="Synthetic actor" detail={run?.steps[0]?.actor_id ?? scenarios.find((item) => item.id === scenario)?.actor ?? "deploy"} color="text-rose-300" />
       <ArrowRight className="hidden text-slate-600 md:block" size={18} />
       <FlowNode icon={Database} label="Deception & telemetry" detail={run?.sandbox.decoy_isolated ? "Decoy isolated · evidence captured" : "Marked resources · policy context"} color="text-amber-300" />
       <ArrowRight className="hidden text-slate-600 md:block" size={18} />
-      <FlowNode icon={ShieldCheck} label="Detection & response" detail={run?.sandbox.account_contained ? "Synthetic account contained" : run?.sandbox.privileges_locked ? "Unapproved privileges denied" : "Rules active · monitoring"} color="text-emerald-300" />
+      <FlowNode icon={ShieldCheck} label="Detection & response" detail={run?.sandbox.cloud_key_disabled ? "Decoy key disabled · account contained" : run?.sandbox.account_contained ? "Synthetic account contained" : run?.sandbox.privileges_locked ? "Unapproved privileges denied" : "Rules active · monitoring"} color="text-emerald-300" />
     </div>
 
     <div className="grid gap-4 lg:grid-cols-3">
@@ -158,11 +160,11 @@ export default function DemoPage() {
       {run && <div className="mt-4 flex flex-wrap gap-2" aria-label="Attack stages">{run.plan.map((step, index) => <button key={index} disabled={index >= run.cursor} onClick={() => setFocus(index)} className={`rounded-md border px-2.5 py-1.5 text-[11px] disabled:opacity-30 ${focus === index && current ? "border-cyan-300/50 text-cyan-200" : "border-white/10 text-slate-400"}`} aria-label={`Stage ${index + 1}: ${step.title}`} title={step.title}>{index < run.cursor ? <Check className="mr-1 inline" size={10} /> : null}{index + 1}</button>)}</div>}
     </section>
 
-    {run && <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 p-4"><div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400"><span className={run.sandbox.account_contained ? "text-emerald-300" : ""}>Account: {run.sandbox.account_contained ? "contained" : "active"}</span><span>Egress: {run.sandbox.egress_blocked ? "blocked" : "open"}</span><span>Audit: {run.sandbox.audit_enabled ? "enabled" : "disabled"}</span><span>Privileges: {run.sandbox.privileges_locked ? "locked" : "baseline"}</span></div>{run.cursor > 0 && <Link className="inline-flex items-center gap-2 text-sm text-cyan-300 hover:text-cyan-200" href={`/investigations/${run.session_id}`}>Open investigation <ChevronRight size={15} /></Link>}</section>}
+    {run && <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 p-4"><div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400"><span className={run.sandbox.account_contained ? "text-emerald-300" : ""}>Account: {run.sandbox.account_contained ? "contained" : "active"}</span><span>Egress: {run.sandbox.egress_blocked ? "blocked" : "open"}</span>{run.scenario === "administrator-misuse" && <><span>Audit: {run.sandbox.audit_enabled ? "enabled" : "disabled"}</span><span>Privileges: {run.sandbox.privileges_locked ? "locked" : "baseline"}</span></>}{run.scenario === "ai-assistant-leak" && <span>AI assistant: {run.sandbox.ai_access_restricted ? "suspended" : "available"}</span>}{run.scenario === "cloud-honeytoken" && <span>Decoy key: {run.sandbox.cloud_key_disabled ? "disabled" : "live · observed"}</span>}<span>Decoy: {run.sandbox.decoy_isolated ? "isolated" : "untouched"}</span></div>{run.cursor > 0 && <Link className="inline-flex items-center gap-2 text-sm text-cyan-300 hover:text-cyan-200" href={`/investigations/${run.session_id}`}>Open investigation <ChevronRight size={15} /></Link>}</section>}
 
     {current && <details className="rounded-lg border border-white/10 p-3 text-xs text-slate-500"><summary className="cursor-pointer">Inspect recorded evidence</summary><pre className="mt-3 max-h-60 overflow-auto whitespace-pre-wrap break-all text-[11px]">{JSON.stringify(current, null, 2)}</pre></details>}
     <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500"><Eye size={14} className="mt-0.5 shrink-0" />Synthetic actors, decoy resources and sandbox response controls. Events and alerts are saved by the real backend. No real account, firewall, file or external destination is changed.</p>
-    <details className="rounded-lg border border-white/10 p-3 text-xs text-slate-500"><summary className="cursor-pointer">Instant investigation generator</summary><div className="mt-3 flex flex-wrap gap-2">{scenarios.map((item) => <button key={item.id} disabled={busy || active} className={button} onClick={() => instant(item.id)}>{item.id === "credential-to-exfiltration" ? "Run safe scenario" : item.id === "employee-misuse" ? "Run employee data misuse" : "Run privileged administrator misuse"}</button>)}</div></details>
+    <details className="rounded-lg border border-white/10 p-3 text-xs text-slate-500"><summary className="cursor-pointer">Instant investigation generator</summary><div className="mt-3 flex flex-wrap gap-2">{scenarios.map((item) => <button key={item.id} disabled={busy || active} className={button} onClick={() => instant(item.id)}>{item.instant}</button>)}</div></details>
     {run?.status === "completed" && latest && <p className="text-xs text-slate-500">Walkthrough complete. Replay starts a fresh run; the previous evidence is retained.</p>}
   </div>;
 }

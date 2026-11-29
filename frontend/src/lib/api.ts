@@ -99,7 +99,7 @@ export interface AttackEvent {
   username: string | null;
   raw_log: string | null;
   parsed_data: (Record<string, unknown> & {
-    insider?: { actor_id: string; role: string; resource: string };
+    insider?: { actor_id: string; role: string; resource: string; credential_id?: string | null; cloud_action?: string; prompt_injection?: boolean; decoy_fingerprint?: boolean };
     insider_assessment?: { score: number; findings: { rule: string; reason: string }[] };
   }) | null;
   mitre_technique: string | null;
@@ -114,7 +114,7 @@ export interface ListResponse<T> {
   total: number;
 }
 
-export type DemoScenario = "employee-misuse" | "administrator-misuse" | "credential-to-exfiltration";
+export type DemoScenario = "employee-misuse" | "administrator-misuse" | "ai-assistant-leak" | "cloud-honeytoken" | "credential-to-exfiltration";
 export interface LiveStep {
   index: number; title: string; narrative: string; event_id: string; event_type: string;
   raw_log: string; actor_id: string; timestamp: string; score: number;
@@ -128,7 +128,7 @@ export interface LiveRun {
   session_id: string; scenario: DemoScenario; status: "running" | "paused" | "completed" | "stopped";
   cursor: number; total_steps: number; interval_seconds: number;
   plan: { title: string; narrative: string }[]; steps: LiveStep[];
-  sandbox: { account_contained: boolean; egress_blocked: boolean; audit_enabled: boolean; privileges_locked: boolean; decoy_isolated: boolean; blocked_attempts: number };
+  sandbox: { account_contained: boolean; egress_blocked: boolean; audit_enabled: boolean; privileges_locked: boolean; decoy_isolated: boolean; ai_access_restricted?: boolean; cloud_key_disabled?: boolean; blocked_attempts: number };
   created_at: string; next_step_at: string;
 }
 
