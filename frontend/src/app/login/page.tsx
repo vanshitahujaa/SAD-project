@@ -11,7 +11,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault(); setError(""); setBusy(true);
-    try { await api.auth.login(username, password); router.replace("/"); } catch { setError("Invalid credentials or server configuration."); } finally { setBusy(false); }
+    try { await api.auth.login(username, password); router.replace("/"); } catch (e) { setError(e instanceof Error && e.message.startsWith("Too many") ? "Too many sign-in attempts. Wait up to 5 minutes, then try again." : "Invalid credentials or server configuration."); } finally { setBusy(false); }
   }
   return <main className="grid min-h-screen place-items-center bg-background p-6">
     <div className="grid w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl md:grid-cols-[1.2fr_1fr]">
