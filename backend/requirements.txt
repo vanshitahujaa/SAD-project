@@ -18,5 +18,5 @@ cryptography>=43.0.0
 dnspython>=2.7.0
 aiofiles>=24.1.0
 rich>=13.9.0
-celery>=5.4.0
+celery>=5.7.0
 flower>=2.0.0
